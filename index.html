@@ -200,8 +200,17 @@
 
 Posso te ajudar a montar looks perfeitos com suas roupas, tirar dúvidas sobre nossos planos ou te orientar pelo site. Como posso te ajudar hoje?</div>
       </div>
+      <div id="chat-image-preview" class="chat-image-preview hidden">
+        <img id="chat-preview-img" src="" alt="Prévia da imagem">
+        <span class="chat-preview-label">Imagem anexada</span>
+        <button type="button" id="chat-remove-img" class="chat-remove-img" aria-label="Remover imagem">&times;</button>
+      </div>
       <form id="chat-form" class="bia-chat-input">
-        <input type="text" id="chat-input" placeholder="Ex: Vou a uma entrevista..." autocomplete="off">
+        <input type="file" id="chat-image-input" accept="image/*" hidden>
+        <button type="button" id="chat-attach-btn" class="chat-attach-btn" title="Enviar foto de roupa" aria-label="Anexar imagem">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </button>
+        <input type="text" id="chat-input" placeholder="Peça seu look ou envie uma foto..." autocomplete="off">
         <button type="submit" class="btn-pill accent">Enviar</button>
       </form>
     </div>
