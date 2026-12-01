@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="bia-endpoint" content="/api/bia">
   <meta name="description" content="Veste AI — Consultoria de estilo inteligente. Monte looks incríveis com as roupas que você já tem, powered by Gemini AI.">
   <title>Veste AI — Seu Estilo, Inteligente</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,7 +43,7 @@
   <section id="closet">
     <span class="eyebrow">GUARDA-ROUPA VIRTUAL</span>
     <h2>Toque nas suas peças.<br><span class="muted">Peça seu look.</span></h2>
-    <p class="legend">Selecione as peças do seu closet para montar o look ou adicione novas fotos.</p>
+    <p class="legend">Selecione o vestido ou outra peça que quer usar. Conte à Bia a ocasião para ela encontrar uma combinação no seu closet.</p>
 
     <!-- CARROSSEL HORIZONTAL DE ROUPAS -->
     <div class="closet-carousel-wrapper">
@@ -61,9 +62,11 @@
 
     <!-- BOTÃO MONTAR GUARDA-ROUPA VIRTUAL -->
     <div class="closet-actions">
-      <button class="btn-pill accent" id="btn-add-roupa">Montar guarda-roupa virtual</button>
-      <input type="file" id="input-add-roupa" accept="image/*" capture="environment" multiple hidden>
+      <button class="btn-pill accent" id="btn-montar-look">Montar look com a Bia</button>
+      <button class="btn-pill dark" id="btn-add-roupa">Adicionar fotos</button>
+      <input type="file" id="input-add-roupa" accept="image/*" multiple hidden>
     </div>
+    <p id="closet-status" role="status"></p>
   </section>
 
   <!-- SEÇÃO 3: BENEFÍCIOS -->
@@ -195,13 +198,11 @@
         <span>💬 Bia — Personal Stylist</span>
         <button id="bia-chat-close" class="bia-chat-close" aria-label="Fechar chat">&times;</button>
       </div>
-      <div id="chat-messages" class="bia-chat-body">
-        <div class="msg bot">Olá! Sou a Bia, sua Personal Stylist e Guia Oficial do Veste AI ✨
-
-Posso te ajudar a montar looks perfeitos com suas roupas, tirar dúvidas sobre nossos planos ou te orientar pelo site. Como posso te ajudar hoje?</div>
+      <div id="chat-messages" class="bia-chat-body" role="log" aria-label="Conversa com a Bia">
+        <div class="msg bot">Sou a Bia. Para qual ocasião você quer montar um look? Para sugerir uma combinação, envio as fotos do seu closet ao Gemini.</div>
       </div>
       <form id="chat-form" class="bia-chat-input">
-        <input type="text" id="chat-input" placeholder="Ex: Vou a uma entrevista..." autocomplete="off">
+        <input type="text" id="chat-input" aria-label="Mensagem para Bia" placeholder="Ex.: Vou a um jantar..." maxlength="1000" autocomplete="off">
         <button type="submit" class="btn-pill accent">Enviar</button>
       </form>
     </div>

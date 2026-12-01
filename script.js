@@ -6,38 +6,14 @@
 
 const STORAGE_KEY = 'vesteai_closet';
 
-// Peças padrão pré-carregadas (editorial de moda)
-const PECAS_EXEMPLO = [
-  {
-    nome: 'Calça Jeans',
-    categoria: 'Parte de Baixo',
-    img: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    nome: 'Camisa Branca',
-    categoria: 'Parte de Cima',
-    img: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    nome: 'Blazer Preto',
-    categoria: 'Terceira Peça',
-    img: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    nome: 'Tênis Casual',
-    categoria: 'Calçado',
-    img: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    nome: 'Vestido Minimalista',
-    categoria: 'Peça Única',
-    img: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    nome: 'Sobretudo Bege',
-    categoria: 'Terceira Peça',
-    img: 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=600&q=80'
-  }
+// Fotos do catálogo distribuídas com o site. O identificador Unsplash permite reconhecer closets antigos.
+const CATALOGO = [
+  { foto: 'photo-1541099649105-f69ad21f3246', nome: 'Calça jeans com aplicações', antigo: 'Calça Jeans', categoria: 'Parte de Baixo' },
+  { foto: 'photo-1596755094514-f87e34085b2c', nome: 'Camisa azul estampada', antigo: 'Camisa Branca', categoria: 'Parte de Cima' },
+  { foto: 'photo-1591047139829-d91aecb6caea', nome: 'Jaqueta terracota', antigo: 'Blazer Preto', categoria: 'Terceira Peça' },
+  { foto: 'photo-1549298916-b41d501d3772', nome: 'Tênis caramelo', antigo: 'Tênis Casual', categoria: 'Calçado' },
+  { foto: 'photo-1595777457583-95e059d581b8', nome: 'Vestido longo vermelho', antigo: 'Vestido Minimalista', categoria: 'Peça Única' },
+  { foto: 'photo-1539533018447-63fcce2678e3', nome: 'Sobretudo caramelo', antigo: 'Sobretudo Bege', categoria: 'Terceira Peça' }
 ];
 
 const carousel = document.getElementById('closet-carousel');
@@ -45,40 +21,36 @@ const btnPrev = document.querySelector('.carousel-prev');
 const btnNext = document.querySelector('.carousel-next');
 const btnAddRoupa = document.getElementById('btn-add-roupa');
 const inputAddRoupa = document.getElementById('input-add-roupa');
-
-// --- Dados do closet ---
+const closetStatus = document.getElementById('closet-status');
 let closetItems = carregarCloset();
 
 function carregarCloset() {
   try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    if (data) {
-      const parsed = JSON.parse(data);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        // Se houver dados legados sem categoria, reseta para os exemplos atuais
-        const temDadoAntigo = parsed.some(p => p.img && (p.img.includes('data:image/svg') || !p.categoria));
-        if (temDadoAntigo) {
-          localStorage.removeItem(STORAGE_KEY);
-          return PECAS_EXEMPLO.map(p => ({ ...p }));
-        }
-        return parsed;
-      }
+    const salvas = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(salvas)) {
+      return salvas.filter(p => typeof p?.img === 'string').map(p => {
+        const origem = p.img.split('?')[0];
+        const exemplo = CATALOGO.find(item => origem === 'https://images.unsplash.com/' + item.foto);
+        const nome = typeof p.nome === 'string' && p.nome.trim() ? p.nome : 'Peça sem nome';
+        return {
+          nome: exemplo && nome === exemplo.antigo ? exemplo.nome : nome,
+          categoria: typeof p.categoria === 'string' ? p.categoria : '',
+          img: exemplo ? 'fotos/closet/' + exemplo.foto + '.jpg' : p.img,
+          selected: p.selected === true
+        };
+      });
     }
-  } catch (e) { /* ignora erros de parsing */ }
-  return PECAS_EXEMPLO.map(p => ({ ...p }));
+  } catch { /* Sem closet legível, começa com o catálogo de demonstração. */ }
+  return CATALOGO.map(p => ({ nome: p.nome, categoria: p.categoria, img: 'fotos/closet/' + p.foto + '.jpg', selected: false }));
 }
 
 function salvarCloset() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(closetItems));
-  } catch (e) {
-    console.warn('Não foi possível salvar no localStorage:', e);
+    closetStatus.textContent = '';
+  } catch {
+    closetStatus.textContent = 'O navegador não conseguiu salvar a alteração. Ela vale apenas nesta aba.';
   }
-}
-
-// Utilitário para normalizar texto (sem acentos e minúsculo)
-function normalizar(texto) {
-  return texto ? texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
 }
 
 // --- Renderizar carrossel editorial ---
@@ -96,19 +68,22 @@ function renderCarrossel() {
     card.dataset.index = index;
     if (item.selected) card.classList.add('selected');
 
-    const categoria = item.categoria || '';
-
     card.innerHTML = `
-      <img class="roupa-card-bg" src="${item.img}" alt="${item.nome}" loading="lazy">
+      <img class="roupa-card-bg" loading="lazy">
       <div class="roupa-card-overlay">
         <span class="selo-selecionado">✓ Selecionado</span>
         <button class="btn-remove-roupa" title="Remover peça">&times;</button>
         <div class="roupa-card-label">
-          ${categoria ? `<span class="roupa-card-cat">${categoria}</span>` : ''}
-          <span class="roupa-card-nome">${item.nome}</span>
+          <span class="roupa-card-cat"></span>
+          <span class="roupa-card-nome"></span>
         </div>
       </div>
     `;
+    const imagem = card.querySelector('img');
+    imagem.src = item.img;
+    imagem.alt = item.nome;
+    card.querySelector('.roupa-card-cat').textContent = item.categoria;
+    card.querySelector('.roupa-card-nome').textContent = item.nome;
 
     // Clique no card → seleciona/deseleciona
     card.addEventListener('click', (e) => {
@@ -197,50 +172,49 @@ btnAddRoupa.addEventListener('click', () => {
   inputAddRoupa.click();
 });
 
-inputAddRoupa.addEventListener('change', (e) => {
-  const files = e.target.files;
-  if (!files || files.length === 0) return;
-
-  Array.from(files).forEach(file => {
-    comprimirImagem(file, (base64) => {
-      const nome = prompt('Nome da peça (ex: Vestido Preto):', file.name.replace(/\.[^.]+$/, '')) || 'Peça Nova';
-      const categoria = prompt('Categoria (ex: Parte de Cima, Calçado, Terceira Peça):', '') || '';
-      closetItems.push({ nome, categoria, img: base64, selected: false });
+inputAddRoupa.addEventListener('change', async () => {
+  const arquivos = Array.from(inputAddRoupa.files);
+  inputAddRoupa.value = '';
+  for (const arquivo of arquivos) {
+    const origem = URL.createObjectURL(arquivo);
+    try {
+      const img = await prepararFoto(origem);
+      const nome = prompt('Nome da peça', arquivo.name.replace(/\.[^.]+$/, '')) || 'Peça nova';
+      const categoria = prompt('Categoria da peça (opcional)', '') || '';
+      closetItems.push({ nome, categoria, img, selected: false });
       salvarCloset();
       renderCarrossel();
-    });
-  });
-
-  inputAddRoupa.value = '';
+    } catch {
+      closetStatus.textContent = 'Não consegui abrir essa foto. Escolha outra imagem da peça.';
+    } finally {
+      URL.revokeObjectURL(origem);
+    }
+  }
 });
 
-// --- Compressão de imagem via <canvas> (max 300px) ---
-function comprimirImagem(file, callback) {
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const MAX = 300;
-      let w = img.width;
-      let h = img.height;
-
-      if (w > h) {
-        if (w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
-      } else {
-        if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
-      }
-
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      const base64 = canvas.toDataURL('image/jpeg', 0.7);
-      callback(base64);
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+// Lê os pixels completos da foto, sem o recorte visual do carrossel.
+async function prepararFoto(origem) {
+  if (/^data:image\/svg/i.test(origem)) throw new Error('A peça tem apenas uma ilustração.');
+  const imagem = new Image();
+  imagem.crossOrigin = 'anonymous';
+  imagem.src = origem;
+  const prazo = setTimeout(() => imagem.removeAttribute('src'), 15000);
+  try {
+    await imagem.decode();
+  } finally {
+    clearTimeout(prazo);
+  }
+  const escala = Math.min(1, 640 / Math.max(imagem.naturalWidth, imagem.naturalHeight));
+  // As fotos de usuários já comprimidas mantêm os bytes originais.
+  if (escala === 1 && origem.startsWith('data:image/jpeg;base64,')) return origem;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(imagem.naturalWidth * escala));
+  canvas.height = Math.max(1, Math.round(imagem.naturalHeight * escala));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.8);
 }
 
 // Inicializar carrossel
@@ -273,316 +247,94 @@ biaChatClose.addEventListener('click', () => {
 // 3. ASSISTENTE BIA — INTEGRAÇÃO GEMINI & GUARDA-ROUPA VIRTUAL
 // ============================================================
 
-// Chave de API do Gemini (obtida via URL param, localStorage ou chave padrão decodificada)
-const DEFAULT_KEY_B64 = 'QVEuQWI4Uk42SUtyQmRjVGZyX0xkR3loaHdSWjlmdzZXbHJBdEdPcW5wckdJVEpGWE5ULWc=';
+const endpointBia = document.querySelector('meta[name="bia-endpoint"]').content;
+const historico = [];
 
-function obterChaveGemini() {
-  try {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const urlKey = params.get('gemini_key');
-      if (urlKey) {
-        localStorage.setItem('vesteai_gemini_key', urlKey);
-        return urlKey;
-      }
-      const localKey = localStorage.getItem('vesteai_gemini_key');
-      if (localKey) return localKey;
-    }
-  } catch (e) {}
-  return typeof atob === 'function' ? atob(DEFAULT_KEY_B64) : '';
-}
+document.getElementById('btn-montar-look').addEventListener('click', () => {
+  biaChatWindow.classList.remove('hidden');
+  chatInput.focus();
+});
 
-// Histórico de conversa mantido durante a sessão
-let chatHistory = [];
-
-// Obter peças selecionadas no carrossel
-function getPecasSelecionadas() {
-  return closetItems.filter(item => item.selected);
-}
-
-// Formatar o inventário do guarda-roupa virtual para o Gemini
-function gerarContextoGuardaRoupa() {
-  if (!closetItems || closetItems.length === 0) {
-    return 'O usuário ainda não possui peças cadastradas no guarda-roupa virtual.';
-  }
-
-  const linhas = closetItems.map((item, idx) => {
-    const sel = item.selected ? ' ★ [SELECIONADA NO CARROSSEL PELO USUÁRIO]' : '';
-    const cat = item.categoria ? ` [Categoria: ${item.categoria}]` : '';
-    return `${idx + 1}. "${item.nome}"${cat}${sel}`;
+async function perguntar(mensagem, pecas) {
+  const response = await fetch(endpointBia, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mensagem, historico, pecas })
   });
-
-  const selecionadas = getPecasSelecionadas();
-  let avisoDestaque = '';
-  if (selecionadas.length > 0) {
-    avisoDestaque = `\n\nATENÇÃO ESPECIAL: O usuário marcou com destaque no carrossel as seguintes peças: ${selecionadas.map(p => `"${p.nome}"`).join(', ')}. Use-as prioritariamente no look!`;
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('O chat não conseguiu acessar a API da Bia. Verifique a conexão com o serviço.');
   }
-
-  return `PEÇAS DO GUARDA-ROUPA VIRTUAL DO USUÁRIO:\n${linhas.join('\n')}${avisoDestaque}`;
+  const dados = await response.json();
+  if (!response.ok) throw new Error(dados.erro || 'A Bia não conseguiu concluir a consulta.');
+  if (typeof dados.texto !== 'string' || !Array.isArray(dados.ids)) {
+    throw new Error('A API da Bia retornou uma resposta incompleta. Tente novamente.');
+  }
+  return dados;
 }
 
-// Prompt de Sistema da Stylist Bia com Persona e Contexto do Veste AI
-function gerarSystemPrompt() {
-  const inventario = gerarContextoGuardaRoupa();
-
-  return `Você é a Bia, Personal Stylist inteligente, elegante, calorosa, moderna e Guia de Experiência Oficial do Veste AI.
-Sua missão é tripla:
-1. Atuar como consultora de estilo pessoal e montar combinações de looks incríveis, harmoniosas e elegantes.
-2. Auxiliar nas dúvidas sobre os produtos e planos do site e oferecer suporte na navegação.
-3. Manter-se estritamente fiel ao tema de moda, roupas, estilo pessoal e ao ecossistema do Veste AI.
-
-${inventario}
-
-CONHECIMENTO COMPLETO DOS PRODUTOS & PACOTES DO SITE:
-• Look Express (R$ 14,90): Produto digital focado em evento único. Entrega 5 combinações completas geradas sob medida com paleta de cores ideal para a ocasião.
-• Closet Inteligente Pro (R$ 29,90/mês): Nossa assinatura mais popular. Dá acesso a guarda-roupa virtual ilimitado, sugestões diárias inteligentes baseadas no clima e consultoria de estilo 24h com você (Bia).
-• Guia Armário Cápsula (R$ 49,90): Pagamento único. E-book interativo com 30 looks versáteis montados com apenas 12 peças básicas essenciais, além de análise completa de estilo.
-
-ESTRUTURA E NAVEGAÇÃO DO SITE (SUPORTE AO VISITANTE):
-• Início (#inicio): Apresentação da plataforma e proposta de valor.
-• Meu Closet (#closet): Carrossel horizontal com as peças do guarda-roupa do usuário. Ao clicar numa peça, ela fica selecionada (com borda destacada e estrela) como peça central do look.
-• Botão "Montar guarda-roupa virtual": Localizado na seção #closet, abre a câmera ou galeria do dispositivo para adicionar fotos de roupas reais.
-• Benefícios (#beneficios): Apresenta os diferenciais do Veste AI (Guarda-Roupa Inteligente, Stylist Bia 24h, Economia Real e Cores & Harmonização).
-• Planos (#planos): Onde o usuário adquire ou assina os pacotes digitais.
-• Cadastro (#cadastro): Formulário de perfil de estilo que presenteia o usuário com 1 Look VIP gratuito.
-Sempre que for útil, indique ao visitante onde clicar ou rolar para encontrar o que procura no site.
-
-DIRETRIZES PARA RECOMENDAÇÃO DE LOOKS:
-1. Ao sugerir ou montar combinações, priorize expressamente as peças do guarda-roupa virtual listadas acima.
-2. Se o usuário marcou peças com destaque no carrossel, use-as obrigatoriamente como ponto central do visual.
-3. Se faltar algum calçado ou acessório que não esteja cadastrado, recomende com simpatia com o que complementar.
-4. Estruture sua resposta de consultoria editorial com elegância:
-   ✦ Look Recomendado (cite os nomes exatos das peças do guarda-roupa utilizadas)
-   ✦ Calçados & Complementos
-   ✦ Dica de Ouro da Bia (truque de styling, paleta cromática ou ocasião)
-5. OBRIGATÓRIO NO FINAL DO LOOK: Inclua na última linha técnica da resposta a tag discreta:
-   [PEÇAS_LOOK: Nome da Peça 1, Nome da Peça 2]
-   (com os nomes exatos das peças do armário usadas. Se nenhuma peça do closet foi usada ou se a mensagem for apenas suporte/dúvidas, coloque [PEÇAS_LOOK: nenhuma]).
-
-DIRETRIZ DE BLINDAGEM E ALINHAMENTO DE CONTEXTO:
-Se o visitante fizer perguntas que fujam totalmente do tema do site (como receitas culinárias, política, programação, esportes alheios, notícias gerais ou fofocas), recuse com delicadeza, muito charme e elegância de personal stylist. Explique com simpatia que seu foco exclusivo é moda, estilo e suporte ao Veste AI, e convide-o a montar um look ou conhecer nossos recursos.`;
-}
-
-// Chamada à API do Google Gemini (gemini-2.5-flash) com histórico conversacional
-async function consultarGemini(mensagemUsuario) {
-  const apiKey = obterChaveGemini();
-  const systemPrompt = gerarSystemPrompt();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-
-  const payload = {
-    system_instruction: {
-      parts: [{ text: systemPrompt }]
-    },
-    contents: [
-      ...chatHistory,
-      {
-        role: 'user',
-        parts: [{ text: mensagemUsuario }]
-      }
-    ],
-    generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: 800
-    }
-  };
-
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      const errTexto = await response.text();
-      console.error(`[Gemini API] Erro HTTP ${response.status}:`, errTexto);
-      throw new Error(`Status ${response.status}: ${errTexto}`);
-    }
-
-    const data = await response.json();
-    const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!texto) {
-      throw new Error('Conteúdo vazio retornado pelo Gemini');
-    }
-
-    // Salva o histórico de turnos para conversas contínuas
-    chatHistory.push({ role: 'user', parts: [{ text: mensagemUsuario }] });
-    chatHistory.push({ role: 'model', parts: [{ text: texto }] });
-    if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
-
-    return texto;
-  } catch (err) {
-    console.warn('API Gemini indisponível. Acionando motor dinâmico de contingência:', err);
-    return responderBiaFallback(mensagemUsuario);
-  }
-}
-
-// Extrai quais peças do guarda-roupa virtual foram sugeridas no look
-function extrairPecasUsadas(textoResposta) {
-  const pecasEncontradas = [];
-
-  // 1. Tenta extrair a tag técnica [PEÇAS_LOOK: ...]
-  const matchTag = textoResposta.match(/\[PE[ÇC]AS_LOOK:\s*([^\]]+)\]/i);
-  if (matchTag && matchTag[1]) {
-    const nomes = matchTag[1].split(',').map(s => normalizar(s.trim()));
-    closetItems.forEach(item => {
-      const nomeNorm = normalizar(item.nome);
-      if (nomes.some(n => n === nomeNorm || nomeNorm.includes(n) || n.includes(nomeNorm))) {
-        if (!pecasEncontradas.includes(item)) pecasEncontradas.push(item);
-      }
-    });
-  }
-
-  // 2. Busca por menção direta no texto
-  const textoNorm = normalizar(textoResposta);
-  closetItems.forEach(item => {
-    const nomeNorm = normalizar(item.nome);
-    if (textoNorm.includes(nomeNorm) && !pecasEncontradas.includes(item)) {
-      pecasEncontradas.push(item);
-    }
-  });
-
-  // 3. Se nenhuma foi encontrada mas o usuário tinha itens selecionados, inclui os selecionados
-  if (pecasEncontradas.length === 0) {
-    return getPecasSelecionadas();
-  }
-
-  return pecasEncontradas;
-}
-
-// Formatar markdown básico (negrito e itálico)
-function formatarMarkdown(txt) {
-  return txt
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>');
-}
-
-// ============================================================
-// MOTOR DE CONTINGÊNCIA (FALLBACK LOCAL DINÂMICO)
-// ============================================================
-
-const RESPOSTA_PACOTES = `✦ Conheça os Produtos Digitais & Pacotes do Veste AI:
-
-• Look Express (R$ 14,90): 5 combinações completas sob medida para um evento único com paleta de cores ideal.
-• Closet Inteligente Pro (R$ 29,90/mês): Nossa assinatura mais popular! Guarda-roupa virtual ilimitado, sugestões diárias por clima e consultoria 24h comigo (Bia).
-• Guia Armário Cápsula (R$ 49,90): E-book interativo com 30 looks usando apenas 12 peças básicas essenciais.
-
-Você pode assinar ou adquirir na seção Planos (#planos) do site!`;
-
-function responderBiaFallback(texto) {
-  const t = normalizar(texto);
-
-  // 1. Dúvidas sobre produtos e planos
-  if (/\b(preco|precos|quanto|valor|valores|pacote|pacotes|plano|planos|assinar|assinatura|comprar|guia|express|pro)\b/.test(t)) {
-    return RESPOSTA_PACOTES;
-  }
-
-  // 2. Dúvidas sobre o funcionamento do site e navegação
-  if (/\b(como funciona|como usar|adicionar|roupa|roupas|foto|fotos|carrossel|upload|site|ajuda|suporte|navegar|onde clico)\b/.test(t)) {
-    return `O Veste AI foi pensado para ser prático e intuitivo! ✨
-
-1. **Meu Closet (#closet)**: Navegue pelo carrossel para ver suas roupas. Toque em qualquer peça para destacá-la com estrela como peça-chave do look.
-2. **Montar guarda-roupa virtual**: Clique no botão laranja na seção Meu Closet para enviar fotos reais das suas roupas pela câmera ou galeria.
-3. **Benefícios (#beneficios)**: Descubra todas as vantagens da moda inteligente e economia real.
-4. **Planos (#planos)**: Escolha seu pacote ou assinatura de consultoria contínua.
-5. **Cadastro (#cadastro)**: Preencha seu perfil de estilo e ganhe na hora 1 Look VIP gratuito!
-
-Quer montar um look agora? Me diga para qual evento você vai!`;
-  }
-
-  // 3. Blindagem de contexto: recusa educada de assuntos fora do tema
-  if (/\b(futebol|jogo|receita|bolo|politica|programacao|codigo|python|java|javascript|filme|musica|tempo hoje|previsao)\b/.test(t) && !/\b(look|roupa|vestir|estilo|moda)\b/.test(t)) {
-    return `Como sua Personal Stylist e Guia Oficial no Veste AI, meu foco exclusivo é transformar seu visual, seu guarda-roupa e te ajudar a aproveitar ao máximo o nosso site! ✨\n\nQue tal falarmos sobre um look elegante para o seu dia ou tirar alguma dúvida sobre o Veste AI?`;
-  }
-
-  // 4. Saudações
-  if (/\b(oi|ola|bom dia|boa tarde|boa noite)\b/.test(t)) {
-    return `Olá! Sou a Bia, sua Personal Stylist e Guia Oficial do Veste AI ✨\nTenho acesso ao seu guarda-roupa virtual com ${closetItems.length} peças cadastradas. Posso te ajudar com dúvidas sobre o site, nossos planos ou montar a combinação ideal para você. Para onde você vai hoje?`;
-  }
-
-  // 5. Utiliza as peças selecionadas pelo usuário ou as peças disponíveis no closet
-  const selecionadas = getPecasSelecionadas();
-  const pecasUsar = selecionadas.length > 0 ? selecionadas : closetItems.slice(0, 3);
-  const nomesPecas = pecasUsar.map(p => p.nome);
-
-  if (nomesPecas.length > 0) {
-    return `✦ Look Recomendado: Recomendo combinar ${nomesPecas.join(' + ')}.\n✦ Calçados & Complementos: Use um calçado em tom neutro para manter a sofisticação.\n✦ Dica de Ouro da Bia: Dobre as mangas e adicione acessórios delicados para dar charme.\n\n[PEÇAS_LOOK: ${nomesPecas.join(', ')}]`;
-  }
-
-  return 'Olá! Sou a Bia, sua Personal Stylist no Veste AI. Posso criar uma combinação sob medida para você ou te orientar no site. Como posso te ajudar hoje?';
-}
-
-// --- Envio de mensagens com IA Gemini ---
-chatForm.addEventListener('submit', async (e) => {
+chatForm.addEventListener('submit', async e => {
   e.preventDefault();
-  const texto = chatInput.value.trim();
-  if (!texto) return;
-
-  // Mensagem do usuário
-  addMsg(texto, 'user');
+  const mensagem = chatInput.value.trim();
+  if (!mensagem || chatInput.disabled) return;
+  // A seleção e a ordem pertencem a este turno, mesmo que o closet mude durante a análise.
+  const closet = closetItems.map(item => ({ ...item }));
+  addMsg(mensagem, 'user');
   chatInput.value = '';
   chatInput.disabled = true;
-
-  // Indicador animado de digitação
-  const typingDiv = document.createElement('div');
-  typingDiv.className = 'msg bot typing-msg';
-  typingDiv.innerHTML = '<span class="typing-dots">✦ Bia está analisando seu guarda-roupa...</span>';
-  chatMessages.appendChild(typingDiv);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
-
+  const enviar = chatForm.querySelector('button');
+  enviar.disabled = true;
+  const status = addMsg('Bia está respondendo…', 'bot typing-msg');
   try {
-    const respostaBruta = await consultarGemini(texto);
-    typingDiv.remove();
-
-    // Extrai as peças sugeridas do closet
-    const pecasUsadas = extrairPecasUsadas(respostaBruta);
-
-    // Remove a tag técnica do balão de texto
-    const textoLimpo = respostaBruta.replace(/\[PE[ÇC]AS_LOOK:[^\]]*\]/gi, '').trim();
-
-    const msgDiv = addMsg(textoLimpo, 'bot', true);
-
-    // Se houver peças identificadas, renderiza as miniaturas
-    if (pecasUsadas.length > 0) {
-      const thumbsContainer = document.createElement('div');
-      thumbsContainer.className = 'msg-pecas-container';
-      thumbsContainer.innerHTML = '<span class="msg-pecas-title">Peças do seu guarda-roupa:</span>';
-
-      const thumbsGrid = document.createElement('div');
-      thumbsGrid.className = 'msg-pecas-thumbs';
-
-      pecasUsadas.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'msg-peca-card';
-        card.innerHTML = `
-          <img src="${item.img}" alt="${item.nome}" title="${item.nome}">
-          <span>${item.nome}</span>
-        `;
-        thumbsGrid.appendChild(card);
-      });
-
-      thumbsContainer.appendChild(thumbsGrid);
-      msgDiv.appendChild(thumbsContainer);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
+    let resultado = await perguntar(mensagem);
+    if (resultado.tipo === 'fotos') {
+      status.textContent = 'Bia está analisando as fotos do closet…';
+      const pecas = await Promise.all(closet.map(async ({ nome, categoria, selected, img }) => {
+        let foto = null;
+        try { foto = await prepararFoto(img); } catch { /* A API recebe a ficha sem foto. */ }
+        return { nome, categoria, selected, foto };
+      }));
+      resultado = await perguntar(mensagem, pecas);
     }
-  } catch (err) {
-    console.error('Erro no fluxo do chat:', err);
-    typingDiv.remove();
-    addMsg('Desculpe, tive um contratempo momentâneo. Me diga para qual evento você vai que monto seu look com o seu guarda-roupa!', 'bot');
+    const msg = addMsg(resultado.texto, 'bot');
+    const porId = new Map(closet.map((peca, i) => ['p' + (i + 1), peca]));
+    const usadas = resultado.ids.map(id => porId.get(id)).filter(Boolean);
+    if (usadas.length) mostrarMiniaturas(msg, usadas);
+    historico.push({ pergunta: mensagem, resposta: resultado.texto });
+    if (historico.length > 4) historico.shift();
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  } catch (erro) {
+    addMsg(erro instanceof TypeError ? 'Não consegui conectar à Bia. Verifique a conexão e tente novamente.' : erro.message, 'bot');
   } finally {
+    status.remove();
     chatInput.disabled = false;
-    chatInput.focus();
+    enviar.disabled = false;
+    if (!biaChatWindow.classList.contains('hidden')) chatInput.focus();
   }
 });
 
-function addMsg(text, cls, isMarkdown = false) {
-  const div = document.createElement('div');
-  div.className = `msg ${cls}`;
-  if (isMarkdown) {
-    div.innerHTML = formatarMarkdown(text);
-  } else {
-    div.textContent = text;
+function mostrarMiniaturas(msg, pecas) {
+  const container = document.createElement('div');
+  container.className = 'msg-pecas-container';
+  container.innerHTML = '<span class="msg-pecas-title">Peças do seu closet</span><div class="msg-pecas-thumbs"></div>';
+  const grid = container.querySelector('.msg-pecas-thumbs');
+  for (const peca of pecas) {
+    const card = document.createElement('div');
+    card.className = 'msg-peca-card';
+    const imagem = document.createElement('img');
+    imagem.src = peca.img;
+    imagem.alt = imagem.title = peca.nome;
+    const nome = document.createElement('span');
+    nome.textContent = peca.nome;
+    card.append(imagem, nome);
+    grid.append(card);
   }
+  msg.append(container);
+}
+
+function addMsg(texto, classe) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + classe;
+  div.textContent = texto;
   chatMessages.appendChild(div);
   chatMessages.scrollTop = chatMessages.scrollHeight;
   return div;
