@@ -1,0 +1,11 @@
+{
+  "name": "vesteai",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test consultoria.test.mjs"
+  }
+}
