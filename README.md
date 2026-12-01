@@ -33,10 +33,12 @@
 
 ## Como Usar
 
-1. Use Node.js 22 ou superior e configure `GEMINI_API_KEY` no ambiente do servidor.
-2. Execute `npm start` e abra http://localhost:3000. Para os testes, execute `npm test`.
-3. No Render, o serviço deve executar `npm start` como Web Service Node. A porta vem de `PORT`. Se necessário, configure `GEMINI_MODEL` com um modelo multimodal compatível com generateContent e saída JSON.
-4. Selecione uma peça no closet e informe a ocasião. As fotos vêm do armazenamento local do navegador e são enviadas pela API do site ao Gemini durante a consulta.
+1. Clone o repositório:
+   ```bash
+   git clone https://github.com/joabecns/VestAI.git
+   ```
+2. Abra o arquivo `index.html` no navegador.
+3. **Importante:** Para usar o chat com a IA, substitua `SUA_API_KEY` no arquivo `script.js` pela sua chave da [Google AI Studio](https://aistudio.google.com/apikey).
 
 ## RENDER SERVER 
   **Acesse o site Veste AI via Render**
