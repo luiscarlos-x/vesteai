@@ -196,12 +196,10 @@
         <button id="bia-chat-close" class="bia-chat-close" aria-label="Fechar chat">&times;</button>
       </div>
       <div id="chat-messages" class="bia-chat-body">
-        <div class="msg bot">Olá! Sou a Bia, sua Personal Stylist e Guia Oficial do Veste AI ✨
-
-Posso te ajudar a montar looks perfeitos com suas roupas, tirar dúvidas sobre nossos planos ou te orientar pelo site. Como posso te ajudar hoje?</div>
+        <div class="msg bot">Selecione o vestido no closet e me diga a ocasião. Ao enviar, as fotos do closet serão compartilhadas com o Gemini para sugerir a combinação.</div>
       </div>
       <form id="chat-form" class="bia-chat-input">
-        <input type="text" id="chat-input" placeholder="Ex: Vou a uma entrevista..." autocomplete="off">
+        <input type="text" id="chat-input" maxlength="2000" placeholder="Ex: Vou a uma entrevista..." autocomplete="off">
         <button type="submit" class="btn-pill accent">Enviar</button>
       </form>
     </div>
